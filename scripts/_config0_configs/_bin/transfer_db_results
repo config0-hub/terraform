@@ -7,17 +7,17 @@ values for integration with other systems.
 """
 
 # Copyright 2025 Gary Leong <gary@config0.com>
-# 
+#
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # (at your option) any later version.
-# 
+#
 # This program is distributed in the hope that it will be useful,
 # but WITHOUT ANY WARRANTY; without even the implied warranty of
 # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 # GNU General Public License for more details.
-# 
+#
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
@@ -28,7 +28,7 @@ import os
 class ConfigureFilterTF:
     """
     Filter and transform Terraform state values.
-    
+
     This class provides methods to process Terraform state output,
     apply filtering rules, and prepare the data for storage or further
     processing.
@@ -37,7 +37,7 @@ class ConfigureFilterTF:
     def __init__(self, **kwargs):
         """
         Initialize the Terraform state filter.
-        
+
         Args:
             db_values (dict): Current database values to update
             tfstate_values (dict): Values from Terraform state
@@ -54,7 +54,7 @@ class ConfigureFilterTF:
     def _init_filter_params(self):
         """
         Initialize filtering parameters.
-        
+
         Sets up skip keys, output skip keys, maps, include keys, and exclude
         keys based on configuration.
         """
@@ -97,7 +97,7 @@ class ConfigureFilterTF:
     def _insert_mapped_subkey(self, insert_key, ref_key):
         """
         Insert mapped subkeys into the database values.
-        
+
         Args:
             insert_key (str): Key to insert into
             ref_key (dict): Dictionary of subkeys to reference keys
@@ -116,7 +116,7 @@ class ConfigureFilterTF:
     def _apply_map_keys(self):
         """
         Apply key mapping rules to transform keys in database values.
-        
+
         Maps keys according to the specified mapping rules in self.maps.
         """
         if not self.maps:
@@ -127,7 +127,7 @@ class ConfigureFilterTF:
             Examples:
             - insert_key = "p1", ref_key = "q1"
               Result: db_values["p1"] = db_values["q1"]
-              
+
             - insert_key = "values", ref_key = {"a":"b","c":"d"}
               Result: db_values["values"]["a"] = db_values["b"]
                       db_values["values"]["c"] = db_values["d"]
@@ -147,7 +147,7 @@ class ConfigureFilterTF:
     def _apply_include_keys(self):
         """
         Apply include key rules to add terraform state attributes to database values.
-        
+
         Processes terraform state and adds keys based on include_keys settings.
         """
         debug = os.environ.get("DEBUG_RESOURCE", False)
@@ -192,15 +192,9 @@ class ConfigureFilterTF:
 
                     # Convert values to appropriate formats
                     if isinstance(value, list):
-                        try:
-                            self.db_values[key] = ",".join(value)
-                        except (TypeError, ValueError):
-                            self.db_values[key] = value
+                        self.db_values[key] = ",".join(str(item) for item in value)
                     elif isinstance(value, dict):
-                        try:
-                            self.db_values[key] = json.dumps(value)
-                        except (TypeError, ValueError):
-                            self.db_values[key] = value
+                        self.db_values[key] = json.dumps(value)
                     else:
                         self.db_values[key] = value
                 break
@@ -208,7 +202,7 @@ class ConfigureFilterTF:
     def _apply_remove_keys(self):
         """
         Remove excluded keys from database values.
-        
+
         Removes keys listed in self.exclude_keys from the final output.
         """
         if not self.exclude_keys:
@@ -218,7 +212,7 @@ class ConfigureFilterTF:
         for key in self.db_values:
             if key in self.exclude_keys:
                 keys_to_remove.append(key)
-                
+
         # Remove keys in a separate loop to avoid modifying during iteration
         for key in keys_to_remove:
             del self.db_values[key]
@@ -226,14 +220,11 @@ class ConfigureFilterTF:
     def _insert_outputs(self):
         """
         Insert terraform outputs into database values.
-        
+
         Processes terraform outputs and adds them to database values,
         skipping any keys in output_skip_keys.
         """
-        try:
-            outputs = self.tfstate_values["outputs"]
-        except KeyError:
-            return
+        outputs = self.tfstate_values["outputs"]
 
         if not outputs:
             return
@@ -253,7 +244,7 @@ class ConfigureFilterTF:
     def get(self):
         """
         Process Terraform state and return filtered database values.
-        
+
         Returns:
             dict: The processed and filtered database values
         """
