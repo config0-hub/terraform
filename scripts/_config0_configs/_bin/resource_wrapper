@@ -72,17 +72,11 @@ class TFExecShellHelper(TFExecShellHelperMain):
             exit(4)
 
         if self.method in ["destroy", "validate", "check"]:
-            if self.async_mode and not tf_results.get("done"):
+            # CodeBuild runs asynchronously even when the author requests sync.
+            if tf_results.get("phases") and not tf_results.get("done"):
                 self.write_phases_to_json_file(tf_results)
-            elif self.async_mode and tf_results.get("done"):
-                self.write_resource_to_json_file(tf_results,
-                                                 must_exist=True)
-            elif not self.async_mode:
-                # A synchronous delegated run is terminal on this pass. Carry
-                # its ExecutionResult through the same resource JSON seam used
-                # by async FINALIZE so destroy verification sees identical data.
-                self.write_resource_to_json_file(tf_results,
-                                                 must_exist=True)
+            else:
+                self.write_resource_to_json_file(tf_results, must_exist=True)
 
         return self.eval_result(tf_results)
 
