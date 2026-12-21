@@ -47,8 +47,6 @@ class ConfigureFilterTF:
         self.tfstate_values = kwargs["tfstate_values"]
         self.tf_filter_params = kwargs["tf_filter_params"]
 
-        self.remote_stateful_bucket = self.db_values["remote_stateful_bucket"]
-        self.stateful_id = self.db_values["stateful_id"]
         self.terraform_type = self.db_values.get("terraform_type")
 
     def _init_filter_params(self):
@@ -72,6 +70,8 @@ class ConfigureFilterTF:
             "provider",
             "labels"
         ]
+        if self.db_values.get("provider") == "aws":
+            self.output_skip_keys.append("aws_account_id")
 
         # Initialize maps for key transformation
         if self.tf_filter_params.get("maps"):
@@ -170,25 +170,9 @@ class ConfigureFilterTF:
                         print(f'Skip_keys: tf instance attribute key "{key}" skipped')
                         continue
 
-                    # Determine whether to add this key based on include_keys
-                    if not self.include_keys:
-                        added_reason = "include_key == None"
-                    elif self.include_keys == "all":
-                        added_reason = "include_key == all"
-                    elif key in self.include_keys:
-                        added_reason = f"include_key/key {key} found"
-                    else:
-                        added_reason = None
-
-                    if not added_reason:
+                    if self.include_keys and self.include_keys != "all" and key not in self.include_keys:
                         print(f"Include_keys: key {key} skipped")
                         continue
-
-                    if self.db_values.get(key):
-                        print(f"Include_keys: key {key} values {value} already exists - skipping")
-                        continue
-
-                    print(f'{added_reason}: tf key "{key}" -> value "{value}" added to resource self.db_values')
 
                     # Convert values to appropriate formats
                     if isinstance(value, list):

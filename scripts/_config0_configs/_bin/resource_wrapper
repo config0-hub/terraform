@@ -29,7 +29,7 @@ and coordinate execution across AWS services.
 from config0_publisher.loggerly import Config0Logger
 from config0_publisher.resource.tf_exec_shell_helper_main import TFExecShellHelperMain
 
-class TFExecShellHelper(TFExecShellHelperMain):
+class _TFExecShellHelper(TFExecShellHelperMain):
     """Helper class for executing Terraform commands via AWS Lambda or CodeBuild"""
 
     def __init__(self):
@@ -67,7 +67,7 @@ class TFExecShellHelper(TFExecShellHelperMain):
         elif self.method == "check":
             tf_results = self.setup_and_exec_in_aws("check")
         else:
-            usage()
+            _usage()
             print(f'Method "{self.method}" not supported!')
             exit(4)
 
@@ -80,7 +80,7 @@ class TFExecShellHelper(TFExecShellHelperMain):
 
         return self.eval_result(tf_results)
 
-def usage():
+def _usage():
     """Prints usage information"""
     print("""
 script + environmental variables
@@ -94,5 +94,5 @@ basic:
 
 
 if __name__ == '__main__':
-    main = TFExecShellHelper()
+    main = _TFExecShellHelper()
     main.run()
