@@ -138,7 +138,7 @@ class ConfigureFilterTF:
             # Check if ref_key is a subkey dictionary
             if isinstance(ref_key, dict):
                 self._insert_mapped_subkey(insert_key, ref_key)
-            elif self.db_values.get(ref_key):
+            elif ref_key in self.db_values:
                 self.db_values[insert_key] = self.db_values[ref_key]
                 print(f'Mapped key ["{insert_key}"] -> ref_key "{ref_key}"')
             else:
@@ -161,8 +161,11 @@ class ConfigureFilterTF:
                     print("#" * 32)
 
                 for key, value in resource["instances"][0]["attributes"].items():
-                    # Skip empty values or keys already in db_values
-                    if not value or key in self.db_values:
+                    if key in self.db_values:
+                        continue
+                    # Only named attributes keep false and numeric zero.
+                    selected = self.include_keys != "all" and key in self.include_keys
+                    if not value and not (selected and value == 0):
                         continue
 
                     # Skip explicitly defined skip keys
@@ -170,7 +173,7 @@ class ConfigureFilterTF:
                         print(f'Skip_keys: tf instance attribute key "{key}" skipped')
                         continue
 
-                    if self.include_keys and self.include_keys != "all" and key not in self.include_keys:
+                    if self.include_keys and self.include_keys != "all" and not selected:
                         print(f"Include_keys: key {key} skipped")
                         continue
 
